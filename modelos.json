@@ -1,0 +1,65 @@
+{
+  "_doc": "Tabla de mapeo para estandarizar.py. Los valores de 'modelos' son los literales EXACTOS de la lista de lead_model de los prompts (multimarcaV1.MD:580-594). No inventar variantes.",
+
+  "carpetas": {
+    "jetour": { "marca": "jetour", "modelo_desde": "filename" },
+    "fotos geely ex5": { "marca": "geely", "token": "ex5", "modelos": ["Geely EX5"] },
+    "fotos kyc mamut v7 furgon": { "marca": "kyc", "token": "v7-furgon", "modelos": ["KYC V7 Furgon"] },
+    "fotos kyc mamut x3 cabina simple": { "marca": "kyc", "token": "x3-cabinasimple", "modelos": ["KYC X3 Cabina Simple Dual"] },
+    "fotos kyc mamut x3 cabina doble": { "marca": "kyc", "token": "x3-cabinadoble", "modelos": ["KYC X3 Cabina Doble"] },
+    "fotos kyc mamut x3 box refrigerado": { "marca": "kyc", "token": "x3-boxrefrigerado", "modelos": ["KYC X3 Box Refrigerado Dual"] },
+    "fotos kyc mamut x3 INTERIOR": { "marca": "kyc", "modelo_desde": "filename_override" }
+  },
+
+  "_doc_jetour": "match = token tal como aparece en el filename YA normalizado (jeotur->jetour, 1.5t+->1.5tplus, minuscula). Se prueba 'jetour_<match>_' con limite de _, ordenado por longitud descendente: sin eso 'dashing_1.5t' se come a 'dashing_1.5tplus'.",
+  "jetour_tokens": [
+    { "match": "dashing_1.5tplus", "token": "dashing-1.5tplus", "modelos": ["Jetour Dashing 1.5T+"] },
+    { "match": "dashing_1.5t",     "token": "dashing-1.5t",     "modelos": ["Jetour Dashing 1.5T"] },
+    { "match": "dashing_1.6t",     "token": "dashing-1.6",      "modelos": ["Jetour Dashing 1.6"] },
+    { "match": "t2i-dm",           "token": "t2-idm",            "modelos": ["Jetour T2 i-DM"] },
+    { "match": "x70plus",          "token": "x70plus",           "modelos": ["Jetour X70 Plus"] },
+    { "match": "x70fl",            "token": "x70fl",             "modelos": ["Jetour X70FL"] },
+    { "match": "x50",              "token": "x50",               "modelos": ["Jetour X50"] },
+    { "match": "t1",               "token": "t1",                "modelos": ["Jetour T1"] },
+    { "match": "t2",               "token": "t2",                "modelos": ["Jetour T2"] }
+  ],
+
+  "_doc_override": "Solo para 'fotos kyc mamut x3 INTERIOR', que no es un modelo sino un cajon de sastre. Se evalua en orden; el primero que matchea gana. Si ninguno matchea -> POR-REVISAR.",
+  "filename_override": [
+    { "contiene": "refrigerado", "token": "x3-boxrefrigerado", "modelos": ["KYC X3 Box Refrigerado Dual"] },
+    { "contiene": "cabina",      "token": "x3",                "modelos": ["KYC X3 Cabina Simple Dual", "KYC X3 Cabina Doble", "KYC X3 Box Refrigerado Dual"] }
+  ],
+
+  "_doc_familia": "La X3 es la misma camioneta con carrozado distinto: las fotos de cabina/interior pertenecen a varias versiones a la vez. Cuando un mismo md5 aparece en carpetas de modelos distintos, el archivo se nombra con el token de familia y se le anotan TODOS los modelos.",
+  "familias": {
+    "kyc": [
+      { "token": "x3", "miembros": ["KYC X3 Cabina Simple Dual", "KYC X3 Cabina Doble", "KYC X3 Box Refrigerado Dual"] }
+    ]
+  },
+
+  "_doc_normalizacion": "Correcciones de texto aplicadas al filename antes de parsear. jeotur = typo en 16 archivos de jetour. El '+' se interpreta como espacio en un path de URL.",
+  "normalizacion": [
+    ["jeotur", "jetour"],
+    ["envalado", "embalado"],
+    ["frentel", "frente"],
+    ["1.5t+", "1.5tplus"]
+  ],
+
+  "_doc_vistas": "Se evalua 'interior' y 'exterior' explicitos primero; despues los tokens especificos. Si no hay ninguno la vista queda en 'sd' (sin dato): el modelo igual es correcto, que es lo unico que define que fotos manda el agente.",
+  "vistas": {
+    "exterior": ["exterior", "trasero", "frente", "diagonal", "llanta", "llantas", "costado", "lateral", "auxilio", "rueda"],
+    "interior": ["interior", "volante", "pantalla", "palanca", "asientos", "baul", "techo", "conductor", "pov", "embalado"],
+    "detalle": ["llave"]
+  },
+
+  "_doc_stopwords": "Palabras que se descartan al armar el campo <detalle>: nombres de marca, palabras del modelo y ruido.",
+  "stopwords": [
+    "jetour", "kyc", "geely", "mamut", "fotos", "foto", "image", "whatsapp", "at",
+    "x3", "v7", "ex5", "x50", "x70fl", "x70plus", "t1", "t2", "t2i-dm", "dm", "idm",
+    "dashing", "1.5t", "1.5tplus", "1.6t", "box", "furgon", "simple", "doble", "dual",
+    "cabinasimple", "cabinadoble", "boxrefrigerado", "cabina", "refrigerado"
+  ],
+
+  "_doc_sin_fotos": "Modelos que estan en la lista de lead_model pero no tienen ninguna foto. El agente NO debe ofrecer fotos de estos.",
+  "sin_fotos": ["Jetour T1 i-DM"]
+}

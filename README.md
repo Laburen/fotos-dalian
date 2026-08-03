@@ -1,0 +1,117 @@
+# Fotos Dalian — carpeta estandarizada
+
+Una sola carpeta plana con todas las fotos de los autos, nombres uniformes y sin duplicados.
+Generada por `estandarizar.py` desde `../fotos dalian/`, que **no se toca** y queda como origen.
+
+Esta carpeta es la que va al repo público de GitHub para que las URLs de las imágenes sean
+deterministas y no se caigan como las de la KB de laburen.com.
+
+## Convención de nombres
+
+```
+<marca>_<modelo>_<vista>_<detalle>.<ext>
+```
+
+Cuatro campos fijos separados por `_`. Todo minúscula, solo `a-z 0-9 . - _`.
+
+| Campo | Valores |
+|---|---|
+| `marca` | `jetour` · `kyc` · `geely` |
+| `modelo` | un solo campo, palabras internas con `-`: `x70plus`, `dashing-1.5tplus`, `x3-cabinasimple`, `v7-furgon`, `ex5` |
+| `vista` | `exterior` · `interior` · `detalle` · `sd` (sin dato) |
+| `detalle` | descriptor con `-`: `frente-wide`, `palanca-cambios`, `pantalla-camara-reversa` |
+
+**`campo[1]` es siempre el modelo.** Ese es el punto de tener campos fijos: el script del catálogo
+parsea por posición sin ambigüedad, y a simple vista se ve si un archivo está mal nombrado.
+
+Los valores de modelo están atados a la lista literal de `lead_model` de los prompts
+(`Prompts/Dalian/Agente de Ventas/multimarcaV1.MD:580-594`). Si cambia esa lista, hay que
+actualizar `modelos.json`.
+
+## Fotos compartidas entre versiones
+
+La X3 Cabina Simple, la Cabina Doble y la Box Refrigerado son **la misma camioneta con carrozado
+distinto**, así que las fotos de cabina e interior pertenecen a varias versiones a la vez.
+
+Esas van con el token de familia `kyc_x3_*` (sin sufijo de versión) y en `inventario.csv` llevan
+**todos** los modelos a los que corresponden, separados por `;`. Son un archivo físico único que
+el catálogo lista bajo cada modelo. Los `kyc_x3-cabinasimple_*`, `kyc_x3-cabinadoble_*` y
+`kyc_x3-boxrefrigerado_*` sí son específicos de una versión.
+
+## Qué hay acá
+
+| | |
+|---|---|
+| `fotos/` | 88 archivos, una sola carpeta plana. Es lo que se sube al repo. |
+| `POR-REVISAR/` | 2 archivos que hay que nombrar a mano (ver abajo). |
+| `inventario.csv` | 90 filas: nombre nuevo · marca · modelos · vista · detalle · origen · copias descartadas · md5 · dimensiones. |
+| `modelos.json` | Tabla de mapeo: carpeta→modelo, tokens de jetour, familias, vistas, stopwords. |
+| `estandarizar.py` | El script. Solo stdlib. |
+
+`inventario.csv` es la fuente del catálogo PDF y lo que hace todo esto auditable: la columna
+`copias_descartadas` dice exactamente qué duplicado se descartó por cada archivo.
+
+## Los 2 de POR-REVISAR
+
+```
+WhatsApp Image 2025-04-03 at 12.25.51 (3).jpeg
+WhatsApp Image 2025-04-03 at 12.25.51 (4).jpeg
+```
+
+Son los únicos dos archivos de los 98 sin ningún dato aprovechable: nombre genérico, y la carpeta
+que los contenía (`fotos kyc mamut x3 INTERIOR`) no es un modelo sino un cajón de sastre. **El
+script nunca adivina**, así que quedaron afuera.
+
+Para incorporarlos: renombralos a mano siguiendo la convención y movelos a `fotos/`. Ejemplo, si
+son del interior de la cabina de la X3 y aplican a las tres versiones:
+
+```
+kyc_x3_interior_tablero.jpg
+```
+
+## Cómo agregar fotos nuevas
+
+1. Copiá los archivos a una carpeta dentro de `../fotos dalian/`.
+2. Si es una carpeta nueva, agregala a `carpetas` en `modelos.json` con su marca, token y modelos.
+3. `python3 estandarizar.py` → dry-run, revisá la tabla de renombres.
+4. `python3 estandarizar.py --aplicar`.
+
+El script es idempotente y aborta antes de escribir si falla cualquier validación: colisiones de
+nombre, caracteres fuera de `[a-z0-9._-]`, extensión doble, o un archivo sin 4 campos.
+
+## Estado
+
+- **98 archivos en origen → 88 en `fotos/` + 2 en `POR-REVISAR/` + 8 duplicados exactos descartados.**
+- 90 md5 únicos entrada = 90 salida: no se perdió ninguna foto.
+- Los bytes de cada imagen quedan intactos (copiar + renombrar, sin conversión ni resize).
+
+Fotos por modelo (los compartidos de la X3 cuentan en cada versión):
+
+| Modelo | Fotos |
+|---|---|
+| KYC X3 Box Refrigerado Dual | 16 |
+| Jetour X70 Plus | 12 |
+| Geely EX5 | 9 |
+| KYC X3 Cabina Simple Dual | 9 |
+| Jetour T2 i-DM | 8 |
+| Jetour X70FL | 7 |
+| KYC V7 Furgon | 7 |
+| KYC X3 Cabina Doble | 7 |
+| Jetour T1 | 4 |
+| Jetour Dashing 1.5T / 1.5T+ / 1.6 | 3 / 3 / 3 |
+| Jetour T2 / X50 | 3 / 3 |
+| **Jetour T1 i-DM** | **0 — sin ninguna foto** |
+
+`Jetour T1 i-DM` está en la lista de `lead_model` pero no tiene fotos: hoy el agente puede ofrecer
+fotos de ese modelo y no tener nada que mandar. Se cubre con una regla en `<guia_enviar_fotos>`.
+
+### Pendientes conocidos
+
+- **12 archivos con vista `sd`**: el modelo es correcto (es lo que define qué fotos manda el
+  agente), solo falta la etiqueta interior/exterior, que únicamente afecta el texto descriptivo
+  del PDF. Vienen de nombres como `BOX REFRIGERADO(1).jpeg`, que no dicen la vista.
+- **`geely_ex5_exterior_blanco-1..4`**: cuatro variantes del EX5 blanco con dimensiones distintas
+  (960x1280, 1140x1600, 1080x1350) que no son duplicados exactos. Se conservaron las cuatro; si
+  son la misma toma, borrá las que sobren y corré el catálogo de nuevo.
+- **Archivos pesados** (se dejaron como están): `kyc_x3_interior_1.jpg` 6016x4016 / 9.7 MB,
+  `kyc_x3-boxrefrigerado_interior_1.jpg` 4996x2670 / 6.7 MB, y los 2 PNG de Geely de 2.4 y 2.0 MB.
