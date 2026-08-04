@@ -6,14 +6,14 @@ Este documento lista las URLs de las fotos de cada modelo. Para enviar una foto 
 
 Fotos disponibles de Geely EX5: 9.
 
-- **Exterior · blanco** — https://raw.githubusercontent.com/Laburen/fotos-dalian/main/fotos/geely_ex5_exterior_blanco-1.jpeg
-- **Exterior · blanco** — https://raw.githubusercontent.com/Laburen/fotos-dalian/main/fotos/geely_ex5_exterior_blanco-2.jpeg
-- **Exterior · blanco** — https://raw.githubusercontent.com/Laburen/fotos-dalian/main/fotos/geely_ex5_exterior_blanco-3.jpg
-- **Exterior · blanco** — https://raw.githubusercontent.com/Laburen/fotos-dalian/main/fotos/geely_ex5_exterior_blanco-4.png
-- **Exterior · blanco trasero** — https://raw.githubusercontent.com/Laburen/fotos-dalian/main/fotos/geely_ex5_exterior_blanco-trasero.jpeg
-- **Exterior · negro** — https://raw.githubusercontent.com/Laburen/fotos-dalian/main/fotos/geely_ex5_exterior_negro.png
-- **Interior · pantalla** — https://raw.githubusercontent.com/Laburen/fotos-dalian/main/fotos/geely_ex5_interior_pantalla-1.jpeg
-- **Interior · pantalla** — https://raw.githubusercontent.com/Laburen/fotos-dalian/main/fotos/geely_ex5_interior_pantalla-2.jpeg
-- **Interior · volante** — https://raw.githubusercontent.com/Laburen/fotos-dalian/main/fotos/geely_ex5_interior_volante.jpeg
+- **Exterior · blanco** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_ex5_exterior_blanco-1.jpeg
+- **Exterior · blanco** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_ex5_exterior_blanco-2.jpeg
+- **Exterior · blanco** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_ex5_exterior_blanco-3.jpg
+- **Exterior · blanco** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_ex5_exterior_blanco-4.png
+- **Exterior · blanco trasero** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_ex5_exterior_blanco-trasero.jpeg
+- **Exterior · negro** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_ex5_exterior_negro.png
+- **Interior · pantalla** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_ex5_interior_pantalla-1.jpeg
+- **Interior · pantalla** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_ex5_interior_pantalla-2.jpeg
+- **Interior · volante** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_ex5_interior_volante.jpeg
 
 Fin de las fotos de Geely EX5.

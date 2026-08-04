@@ -29,7 +29,13 @@ GITHUB_USER = "Laburen"
 REPO = "fotos-dalian"
 BRANCH = "main"
 SUBDIR = "fotos"
-URL_STYLE = "raw"  # "raw" | "jsdelivr" | "pages"
+URL_STYLE = "jsdelivr"  # "raw" | "jsdelivr" | "pages"
+
+# jsdelivr vs raw: los dos sirven el mismo archivo del mismo repo. jsdelivr es
+# un CDN y no tiene rate limit, pero cachea unas 12 h: si alguna vez se
+# REEMPLAZA una foto conservando el nombre, la vieja puede seguir sirviendose un
+# rato. Agregar fotos nuevas no tiene ese problema. Para reemplazar una foto ya
+# publicada, subila con otro nombre.
 
 # ------------------------------------------------------------------------
 
@@ -55,7 +61,8 @@ def base_url():
     if URL_STYLE == "raw":
         return "https://raw.githubusercontent.com/%s/%s/%s/" % (GITHUB_USER, REPO, BRANCH)
     if URL_STYLE == "jsdelivr":
-        return "https://cdn.jsdelivr.net/gh/%s/%s@%s/" % (GITHUB_USER, REPO, BRANCH)
+        # sin @version: resuelve a la rama por defecto del repo
+        return "https://cdn.jsdelivr.net/gh/%s/%s/" % (GITHUB_USER, REPO)
     if URL_STYLE == "pages":
         return "https://%s.github.io/%s/" % (GITHUB_USER.lower(), REPO)
     sys.exit("URL_STYLE desconocido: %s" % URL_STYLE)
