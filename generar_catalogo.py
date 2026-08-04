@@ -56,6 +56,10 @@ SIN_FOTOS = {"jetour": ["Jetour T1 i-DM"]}
 CHROME = ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
           "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser")
 
+# A4 con margenes de 11mm deja 188mm utiles. En monospace de 7.5pt cada char
+# ocupa ~1.59mm, o sea que entran ~118. Se avisa a partir de 112 para tener aire.
+MAX_CHARS_URL = 112
+
 
 def base_url():
     if URL_STYLE == "raw":
@@ -118,69 +122,94 @@ INTRO = (
 )
 
 
-def render_md(marca, modelos):
-    L = ["# Catálogo de fotos %s" % MARCAS.get(marca, marca.capitalize()), ""]
+def render_md(por_marca):
+    L = ["# Catálogo de fotos Dalian", ""]
     L.append(re.sub(r"</?(b|code)>", "", INTRO))
     L.append("")
-    for modelo in sorted(modelos):
-        fotos = modelos[modelo]
-        L.append("## %s" % modelo)
+    for marca in MARCAS:
+        modelos = por_marca.get(marca)
+        if not modelos and marca not in SIN_FOTOS:
+            continue
+        L.append("---")
         L.append("")
-        L.append("Fotos disponibles de %s: %d." % (modelo, len(fotos)))
+        L.append("## %s" % MARCAS[marca])
         L.append("")
-        for r in fotos:
-            L.append("- **%s** — %s" % (etiqueta(r["vista"], r["detalle"]), url_de(r["nombre_nuevo"])))
-        L.append("")
-        L.append("Fin de las fotos de %s." % modelo)
-        L.append("")
-    for modelo in SIN_FOTOS.get(marca, []):
-        L.append("## %s" % modelo)
-        L.append("")
-        L.append("No hay fotos disponibles de %s. No ofrecer ni prometer fotos de este "
-                 "modelo: ofrecer las del modelo más parecido o invitar al local." % modelo)
-        L.append("")
+        for modelo in sorted(modelos or {}):
+            fotos = modelos[modelo]
+            L.append("### %s" % modelo)
+            L.append("")
+            L.append("Fotos disponibles de %s: %d." % (modelo, len(fotos)))
+            L.append("")
+            for r in fotos:
+                L.append("- **%s** — %s"
+                         % (etiqueta(r["vista"], r["detalle"]), url_de(r["nombre_nuevo"])))
+            L.append("")
+            L.append("Fin de las fotos de %s." % modelo)
+            L.append("")
+        for modelo in SIN_FOTOS.get(marca, []):
+            L.append("### %s" % modelo)
+            L.append("")
+            L.append("No hay fotos disponibles de %s. No ofrecer ni prometer fotos de este "
+                     "modelo: ofrecer las del modelo más parecido o invitar al local." % modelo)
+            L.append("")
     return "\n".join(L)
 
 
-def render_html(marca, modelos):
+def render_html(por_marca):
     e = html.escape
     P = ["""<!doctype html><html lang="es"><head><meta charset="utf-8">
-<title>Catálogo de fotos %s</title><style>
-@page { margin: 18mm 16mm; }
+<title>Catálogo de fotos Dalian</title><style>
+@page { margin: 14mm 11mm; }
 body { font: 11pt/1.5 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #111; }
-h1 { font-size: 19pt; margin: 0 0 4mm; }
-h2 { font-size: 14pt; margin: 0 0 1mm; padding-top: 3mm;
-     border-top: 2px solid #111; page-break-after: avoid; }
+h1 { font-size: 20pt; margin: 0 0 4mm; }
+/* separador de marca: arranca pagina nueva, asi cada marca es un bloque claro */
+h2 { font-size: 16pt; margin: 0 0 5mm; padding: 2.5mm 4mm; color: #fff;
+     background: #111; page-break-before: always; page-break-after: avoid; }
+h2.primera { page-break-before: avoid; }
+h3 { font-size: 13pt; margin: 0 0 1mm; padding-top: 3mm;
+     border-top: 1.5px solid #111; page-break-after: avoid; }
 .intro { background: #f4f4f5; border-left: 3px solid #777; padding: 3mm 4mm;
-         margin-bottom: 7mm; font-size: 9.5pt; }
-section { margin-bottom: 7mm; page-break-inside: avoid; }
+         margin-bottom: 6mm; font-size: 9.5pt; }
+section { margin-bottom: 6mm; }
 .cuenta { font-size: 9pt; color: #555; margin: 0 0 2.5mm; }
-.foto { margin-bottom: 2.2mm; }
+.foto { margin-bottom: 2.2mm; page-break-inside: avoid; }
 .lbl { font-weight: 600; font-size: 9.5pt; }
-.url { font-family: "SF Mono", Menlo, monospace; font-size: 8pt;
-       color: #14418b; word-break: break-all; }
+/* nowrap es lo que importa: una URL partida en dos lineas la extrae mal el
+   parser de la KB y send_files recibe una URL rota. A 7.5pt la mas larga
+   (106 chars) ocupa ~168mm de los 188mm utiles, asi que entra con aire. */
+.url { font-family: "SF Mono", Menlo, monospace; font-size: 7.5pt;
+       color: #14418b; white-space: nowrap; }
 .fin { font-size: 8.5pt; color: #666; font-style: italic; margin-top: 2mm; }
-.aviso { border-top: 2px solid #111; padding-top: 3mm; }
+.aviso h3 { border-top: 1.5px solid #c22; }
 .aviso p { background: #fff4f4; border-left: 3px solid #c22; padding: 3mm 4mm; font-size: 9.5pt; }
 </style></head><body>
-<h1>Catálogo de fotos %s</h1>
-<div class="intro">%s</div>""" % (e(MARCAS.get(marca, marca)), e(MARCAS.get(marca, marca)), INTRO)]
+<h1>Catálogo de fotos Dalian</h1>
+<div class="intro">%s</div>""" % INTRO]
 
-    for modelo in sorted(modelos):
-        fotos = modelos[modelo]
-        P.append("<section><h2>%s</h2>" % e(modelo))
-        P.append('<p class="cuenta">Fotos disponibles de %s: %d.</p>' % (e(modelo), len(fotos)))
-        for r in fotos:
-            u = url_de(r["nombre_nuevo"])
-            P.append('<div class="foto"><span class="lbl">%s</span><br>'
-                     '<span class="url">%s</span></div>'
-                     % (e(etiqueta(r["vista"], r["detalle"])), e(u)))
-        P.append('<p class="fin">Fin de las fotos de %s.</p></section>' % e(modelo))
+    primera = True
+    for marca in MARCAS:
+        modelos = por_marca.get(marca)
+        if not modelos and marca not in SIN_FOTOS:
+            continue
+        P.append('<h2%s>%s</h2>' % (' class="primera"' if primera else "", e(MARCAS[marca])))
+        primera = False
 
-    for modelo in SIN_FOTOS.get(marca, []):
-        P.append('<section class="aviso"><h2>%s</h2><p>No hay fotos disponibles de %s. '
-                 'No ofrecer ni prometer fotos de este modelo: ofrecer las del modelo '
-                 'más parecido o invitar al local.</p></section>' % (e(modelo), e(modelo)))
+        for modelo in sorted(modelos or {}):
+            fotos = modelos[modelo]
+            P.append("<section><h3>%s</h3>" % e(modelo))
+            P.append('<p class="cuenta">Fotos disponibles de %s: %d.</p>'
+                     % (e(modelo), len(fotos)))
+            for r in fotos:
+                u = url_de(r["nombre_nuevo"])
+                P.append('<div class="foto"><span class="lbl">%s</span><br>'
+                         '<span class="url">%s</span></div>'
+                         % (e(etiqueta(r["vista"], r["detalle"])), e(u)))
+            P.append('<p class="fin">Fin de las fotos de %s.</p></section>' % e(modelo))
+
+        for modelo in SIN_FOTOS.get(marca, []):
+            P.append('<section class="aviso"><h3>%s</h3><p>No hay fotos disponibles de %s. '
+                     'No ofrecer ni prometer fotos de este modelo: ofrecer las del modelo '
+                     'más parecido o invitar al local.</p></section>' % (e(modelo), e(modelo)))
 
     P.append("</body></html>")
     return "\n".join(P)
@@ -207,35 +236,42 @@ def generar():
     os.makedirs(SALIDA, exist_ok=True)
     print("Base de URLs (%s):\n  %s\n" % (URL_STYLE, url_de("<archivo>")))
 
+    # Un nombre de archivo largo hace que la URL no entre en el ancho de pagina
+    # y se parta en dos lineas; una URL partida la extrae mal el parser de la KB.
+    largas = sorted((url_de(r["nombre_nuevo"]) for r in filas
+                     if len(url_de(r["nombre_nuevo"])) > MAX_CHARS_URL), key=len, reverse=True)
+    if largas:
+        print("  ! %d URLs pasan los %d chars y podrian cortarse en el PDF:"
+              % (len(largas), MAX_CHARS_URL))
+        for u in largas:
+            print("      %d  %s" % (len(u), u))
+        print("    Acorta el nombre del archivo y volve a correr estandarizar.py.\n")
+
+    nombre = "catalogo-fotos-dalian"
+    md = os.path.join(SALIDA, nombre + ".md")
+    ht = os.path.join(SALIDA, nombre + ".html")
+    pdf = os.path.join(SALIDA, nombre + ".pdf")
+
+    with open(md, "w", encoding="utf-8") as fh:
+        fh.write(render_md(por_marca))
+    with open(ht, "w", encoding="utf-8") as fh:
+        fh.write(render_html(por_marca))
+    ok = a_pdf(ht, pdf)
+
     for marca in MARCAS:
-        modelos = por_marca.get(marca)
-        if not modelos:
-            print("  %s: sin fotos, se saltea" % marca)
-            continue
-        nombre = "catalogo-fotos-%s" % marca
-        md = os.path.join(SALIDA, nombre + ".md")
-        ht = os.path.join(SALIDA, nombre + ".html")
-        pdf = os.path.join(SALIDA, nombre + ".pdf")
-
-        with open(md, "w", encoding="utf-8") as fh:
-            fh.write(render_md(marca, modelos))
-        with open(ht, "w", encoding="utf-8") as fh:
-            fh.write(render_html(marca, modelos))
-
-        urls = sum(len(v) for v in modelos.values())
-        ok = a_pdf(ht, pdf)
-        print("  %-8s %d modelos, %d URLs -> %s%s"
-              % (marca, len(modelos), urls, nombre, ".pdf + .md" if ok else ".md"))
+        modelos = por_marca.get(marca) or {}
+        print("  %s" % MARCAS[marca])
         for modelo in sorted(modelos):
-            print("             %-32s %d" % (modelo, len(modelos[modelo])))
+            print("      %-32s %d" % (modelo, len(modelos[modelo])))
         for modelo in SIN_FOTOS.get(marca, []):
-            print("             %-32s 0  (avisado en el catalogo)" % modelo)
+            print("      %-32s 0  (avisado en el catalogo)" % modelo)
 
     fisicos = len({r["nombre_nuevo"] for r in filas})
     entradas = sum(len(v) for m in por_marca.values() for v in m.values())
     print("\n  %d archivos fisicos -> %d entradas de catalogo "
           "(la diferencia son las fotos compartidas entre versiones de la X3)"
           % (fisicos, entradas))
+    print("  %s%s" % (nombre, ".pdf + .md" if ok else ".md (sin PDF)"))
     print("  salida: %s" % SALIDA)
 
 
