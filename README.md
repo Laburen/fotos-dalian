@@ -134,8 +134,11 @@ Fotos por modelo (los compartidos de la X3 cuentan en cada versión):
 | Jetour T2 / X50 | 3 / 3 |
 | **Jetour T1 i-DM** | **0 — sin ninguna foto** |
 
-`Jetour T1 i-DM` está en la lista de `lead_model` pero no tiene fotos: hoy el agente puede ofrecer
-fotos de ese modelo y no tener nada que mandar. Se cubre con una regla en `<guia_enviar_fotos>`.
+`Jetour T1 i-DM` está en la lista de `lead_model` pero no tiene fotos. Se cubre desde el **catálogo**,
+no desde el prompt: `generar_catalogo.py` le escribe su propia sección con el aviso de que no hay
+fotos y de que no las ofrezca (ver `SIN_FOTOS` en el script y `sin_fotos` en `modelos.json`). Como
+`<guia_enviar_fotos>` obliga al agente a buscar en la KB antes de mandar nada, se encuentra con el
+aviso en vez de con URLs. Si algún día aparecen fotos del T1 i-DM, sacalo de las dos listas.
 
 ### Pendientes conocidos
 
