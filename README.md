@@ -95,6 +95,10 @@ exactamente qué se agregó.
 El paso 5 va **antes** del 6 a propósito: `--verificar` hace un `curl` real contra cada URL, y eso
 solo puede pasar si los archivos ya están pusheados.
 
+**Dale unos minutos entre el push y el `--verificar`.** jsDelivr re-arma su caché del repo después
+de cada push y en esa ventana puede devolver 404 en archivos que existen y ya estaban publicados.
+Si `--verificar` marca fallas, volvé a correrlo antes de salir a buscar el problema.
+
 El script es idempotente (correrlo dos veces no duplica nada) y aborta antes de escribir si falla
 cualquier validación: colisiones de nombre contra lo ya publicado, caracteres fuera de
 `[a-z0-9._-]`, extensión doble, o un archivo sin 4 campos.

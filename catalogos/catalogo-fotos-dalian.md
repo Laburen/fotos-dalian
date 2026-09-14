@@ -209,3 +209,32 @@ Fotos disponibles de Geely EX5: 9.
 - **Interior · volante** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_ex5_interior_volante.jpeg
 
 Fin de las fotos de Geely EX5.
+
+### Geely Icon
+
+Fotos disponibles de Geely Icon: 10.
+
+- **Exterior · frente** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_icon_exterior_frente-1.jpg
+- **Exterior · frente** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_icon_exterior_frente-2.jpg
+- **Exterior · lateral** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_icon_exterior_lateral.jpg
+- **Exterior · trasero** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_icon_exterior_trasero.jpg
+- **Interior · asientos** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_icon_interior_asientos.jpg
+- **Interior · cabina frontal** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_icon_interior_cabina-frontal.jpg
+- **Interior · cabina pov conductor** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_icon_interior_cabina-pov-conductor.jpg
+- **Interior · palanca cambios** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_icon_interior_palanca-cambios.jpg
+- **Interior · pantalla** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_icon_interior_pantalla.jpg
+- **Interior · techo panoramico** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_icon_interior_techo-panoramico.jpg
+
+Fin de las fotos de Geely Icon.
+
+### Geely Riddara
+
+Fotos disponibles de Geely Riddara: 5.
+
+- **Exterior · derecho** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_riddara_exterior_derecho.png
+- **Exterior · frente** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_riddara_exterior_frente-1.png
+- **Exterior · frente** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_riddara_exterior_frente-2.png
+- **Exterior · izquierdo** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_riddara_exterior_izquierdo.png
+- **Interior · volante** — https://cdn.jsdelivr.net/gh/Laburen/fotos-dalian/fotos/geely_riddara_interior_volante.png
+
+Fin de las fotos de Geely Riddara.
