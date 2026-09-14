@@ -1,5 +1,7 @@
 # Catálogo de fotos Dalian
 
+Generado el 14/09/2026.
+
 Este documento lista las URLs de las fotos de cada modelo. Para enviar una foto al cliente hay que copiar la URL exacta y pasarla a send_files. Las URLs no se arman a mano ni se deducen a partir del nombre de otro archivo: si un modelo no aparece en este documento, no hay fotos de ese modelo.
 
 ---

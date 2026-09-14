@@ -6,6 +6,11 @@ Lee inventario.csv, arma las URLs por concatenacion (base fija + path del
 archivo) y escribe un PDF + un .md por marca, con una seccion por modelo:
 titulo = nombre del modelo, abajo todas las URLs de ese auto.
 
+La salida lleva la fecha del dia en el nombre (catalogo-fotos-dalian-14_09_2026)
+y adentro del documento. Sin eso no hay forma de saber que version es la que esta
+cargada en la KB: el PDF se sube a mano y el nombre del archivo puede no sobrevivir
+a la subida, por eso la fecha va tambien impresa abajo del titulo.
+
 Nunca se extrae ni se tipea una URL a mano. Si manana se agregan 50 fotos,
 se corre estandarizar.py y despues este script.
 
@@ -15,6 +20,7 @@ Uso:
 """
 
 import csv
+import datetime
 import html
 import os
 import re
@@ -42,6 +48,10 @@ URL_STYLE = "jsdelivr"  # "raw" | "jsdelivr" | "pages"
 AQUI = os.path.dirname(os.path.abspath(__file__))
 INVENTARIO = os.path.join(AQUI, "inventario.csv")
 SALIDA = os.path.join(AQUI, "catalogos")
+
+HOY = datetime.date.today()
+FECHA_ARCHIVO = HOY.strftime("%d_%m_%Y")   # 14_09_2026, para el nombre del archivo
+FECHA_TEXTO = HOY.strftime("%d/%m/%Y")     # 14/09/2026, para imprimir adentro
 
 MARCAS = OrderedDict([
     ("jetour", "Jetour"),
@@ -124,6 +134,8 @@ INTRO = (
 
 def render_md(por_marca):
     L = ["# Catálogo de fotos Dalian", ""]
+    L.append("Generado el %s." % FECHA_TEXTO)
+    L.append("")
     L.append(re.sub(r"</?(b|code)>", "", INTRO))
     L.append("")
     for marca in MARCAS:
@@ -161,7 +173,8 @@ def render_html(por_marca):
 <title>Catálogo de fotos Dalian</title><style>
 @page { margin: 14mm 11mm; }
 body { font: 11pt/1.5 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #111; }
-h1 { font-size: 20pt; margin: 0 0 4mm; }
+h1 { font-size: 20pt; margin: 0 0 1.5mm; }
+.fecha { font-size: 9pt; color: #666; margin: 0 0 4mm; }
 /* separador de marca: arranca pagina nueva, asi cada marca es un bloque claro */
 h2 { font-size: 16pt; margin: 0 0 5mm; padding: 2.5mm 4mm; color: #fff;
      background: #111; page-break-before: always; page-break-after: avoid; }
@@ -184,7 +197,8 @@ section { margin-bottom: 6mm; }
 .aviso p { background: #fff4f4; border-left: 3px solid #c22; padding: 3mm 4mm; font-size: 9.5pt; }
 </style></head><body>
 <h1>Catálogo de fotos Dalian</h1>
-<div class="intro">%s</div>""" % INTRO]
+<p class="fecha">Generado el %s.</p>
+<div class="intro">%s</div>""" % (FECHA_TEXTO, INTRO)]
 
     primera = True
     for marca in MARCAS:
@@ -247,7 +261,7 @@ def generar():
             print("      %d  %s" % (len(u), u))
         print("    Acorta el nombre del archivo y volve a correr estandarizar.py.\n")
 
-    nombre = "catalogo-fotos-dalian"
+    nombre = "catalogo-fotos-dalian-%s" % FECHA_ARCHIVO
     md = os.path.join(SALIDA, nombre + ".md")
     ht = os.path.join(SALIDA, nombre + ".html")
     pdf = os.path.join(SALIDA, nombre + ".pdf")
@@ -271,8 +285,9 @@ def generar():
     print("\n  %d archivos fisicos -> %d entradas de catalogo "
           "(la diferencia son las fotos compartidas entre versiones de la X3)"
           % (fisicos, entradas))
-    print("  %s%s" % (nombre, ".pdf + .md" if ok else ".md (sin PDF)"))
+    print("\n  %s%s" % (nombre, ".pdf + .md" if ok else ".md (sin PDF)"))
     print("  salida: %s" % SALIDA)
+    print("\n  A la KB va: %s" % pdf)
 
 
 def verificar():

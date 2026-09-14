@@ -53,6 +53,7 @@ el catálogo lista bajo cada modelo. Los `kyc_x3-cabinasimple_*`, `kyc_x3-cabina
 | `modelos.json` | Tabla de mapeo: carpeta→modelo, tokens de jetour, familias, vistas, stopwords. |
 | `estandarizar.py` | El script. Solo stdlib. |
 | `generar_catalogo.py` | Lee el inventario → arma las URLs de jsDelivr → `catalogos/*.md` + `*.pdf`. |
+| `catalogos/` | Un `.md` + un `.pdf` **por fecha de generación**. El `.pdf` del día es lo que se sube a la KB. |
 
 `inventario.csv` es la fuente del catálogo PDF y lo que hace todo esto auditable: la columna
 `copias_descartadas` dice exactamente qué duplicado se descartó por cada archivo.
@@ -90,10 +91,20 @@ exactamente qué se agregó.
 4. `python3 estandarizar.py --incorporar --aplicar`.
 5. `git add fotos/ inventario.csv && git commit && git push` — hasta acá las URLs todavía dan 404.
 6. `python3 generar_catalogo.py` y después `--verificar`.
-7. Subí `catalogos/catalogo-fotos-dalian.pdf` a la KB de laburen.com.
+7. Subí a la KB de laburen.com el PDF del día: `catalogos/catalogo-fotos-dalian-<DD_MM_AAAA>.pdf`.
+   El script lo imprime al final, con la ruta completa.
 
 El paso 5 va **antes** del 6 a propósito: `--verificar` hace un `curl` real contra cada URL, y eso
 solo puede pasar si los archivos ya están pusheados.
+
+### El catálogo va fechado
+
+Cada corrida escribe `catalogo-fotos-dalian-DD_MM_AAAA.{md,pdf}` con la fecha del día, y los
+catálogos viejos quedan. La fecha va **también impresa abajo del título**, adentro del documento:
+el PDF se sube a la KB a mano y el nombre del archivo puede no sobrevivir a la subida, así que sin
+eso no habría forma de saber qué versión quedó cargada.
+
+Si generás dos veces el mismo día se pisa el archivo de ese día, que es lo que querés.
 
 **Dale unos minutos entre el push y el `--verificar`.** jsDelivr re-arma su caché del repo después
 de cada push y en esa ventana puede devolver 404 en archivos que existen y ya estaban publicados.
