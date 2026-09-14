@@ -1,9 +1,11 @@
 {
-  "_doc": "Tabla de mapeo para estandarizar.py. Los valores de 'modelos' son los literales EXACTOS de la lista de lead_model de los prompts (multimarcaV1.MD:580-594). No inventar variantes.",
+  "_doc": "Tabla de mapeo para estandarizar.py. Los valores de 'modelos' son los literales EXACTOS de la lista de lead_model de los prompts (multimarcaV1.MD:583-600). No inventar variantes.",
 
   "carpetas": {
     "jetour": { "marca": "jetour", "modelo_desde": "filename" },
     "fotos geely ex5": { "marca": "geely", "token": "ex5", "modelos": ["Geely EX5"] },
+    "fotos reales icon": { "marca": "geely", "token": "icon", "modelos": ["Geely Icon"] },
+    "foto producto riddara": { "marca": "geely", "token": "riddara", "modelos": ["Geely Riddara"] },
     "fotos kyc mamut v7 furgon": { "marca": "kyc", "token": "v7-furgon", "modelos": ["KYC V7 Furgon"] },
     "fotos kyc mamut x3 cabina simple": { "marca": "kyc", "token": "x3-cabinasimple", "modelos": ["KYC X3 Cabina Simple Dual"] },
     "fotos kyc mamut x3 cabina doble": { "marca": "kyc", "token": "x3-cabinadoble", "modelos": ["KYC X3 Cabina Doble"] },
@@ -37,7 +39,7 @@
     ]
   },
 
-  "_doc_normalizacion": "Correcciones de texto aplicadas al filename antes de parsear. jeotur = typo en 16 archivos de jetour. El '+' se interpreta como espacio en un path de URL.",
+  "_doc_normalizacion": "Correcciones de texto aplicadas al filename antes de parsear. Los acentos los saca el script (unicodedata), aca van solo los typos. jeotur = typo en 16 archivos de jetour. El '+' se interpreta como espacio en un path de URL.",
   "normalizacion": [
     ["jeotur", "jetour"],
     ["envalado", "embalado"],
@@ -47,18 +49,24 @@
 
   "_doc_vistas": "Se evalua 'interior' y 'exterior' explicitos primero; despues los tokens especificos. Si no hay ninguno la vista queda en 'sd' (sin dato): el modelo igual es correcto, que es lo unico que define que fotos manda el agente.",
   "vistas": {
-    "exterior": ["exterior", "trasero", "frente", "diagonal", "llanta", "llantas", "costado", "lateral", "auxilio", "rueda"],
+    "exterior": ["exterior", "trasero", "frente", "diagonal", "llanta", "llantas", "costado", "lateral", "auxilio", "rueda", "derecho", "izquierdo"],
     "interior": ["interior", "volante", "pantalla", "palanca", "asientos", "baul", "techo", "conductor", "pov", "embalado"],
     "detalle": ["llave"]
   },
 
-  "_doc_stopwords": "Palabras que se descartan al armar el campo <detalle>: nombres de marca, palabras del modelo y ruido.",
+  "_doc_stopwords": "Palabras que se descartan al armar el campo <detalle>. 'stopwords' son ruido generico y nombres de marca: aplican siempre. 'stopwords_por_marca' son palabras del modelo, y SOLO aplican a los archivos de esa marca: 'cabina' tiene que morir en un KYC X3 pero es el detalle real en una foto del Geely Icon.",
   "stopwords": [
-    "jetour", "kyc", "geely", "mamut", "fotos", "foto", "image", "whatsapp", "at",
-    "x3", "v7", "ex5", "x50", "x70fl", "x70plus", "t1", "t2", "t2i-dm", "dm", "idm",
-    "dashing", "1.5t", "1.5tplus", "1.6t", "box", "furgon", "simple", "doble", "dual",
-    "cabinasimple", "cabinadoble", "boxrefrigerado", "cabina", "refrigerado"
+    "jetour", "kyc", "geely", "mamut",
+    "fotos", "foto", "image", "whatsapp", "at",
+    "producto", "real", "reales", "de", "del"
   ],
+  "stopwords_por_marca": {
+    "jetour": ["x50", "x70fl", "x70plus", "t1", "t2", "t2i-dm", "dm", "idm",
+               "dashing", "1.5t", "1.5tplus", "1.6t"],
+    "kyc": ["x3", "v7", "box", "furgon", "simple", "doble", "dual",
+            "cabinasimple", "cabinadoble", "boxrefrigerado", "cabina", "refrigerado"],
+    "geely": ["ex5", "icon", "riddara", "rd6"]
+  },
 
   "_doc_sin_fotos": "Modelos que estan en la lista de lead_model pero no tienen ninguna foto. El agente NO debe ofrecer fotos de estos.",
   "sin_fotos": ["Jetour T1 i-DM"]

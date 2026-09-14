@@ -1,7 +1,7 @@
 # Fotos Dalian — carpeta estandarizada
 
 Una sola carpeta plana con todas las fotos de los autos, nombres uniformes y sin duplicados.
-Generada por `estandarizar.py` desde `../fotos dalian/`, que **no se toca** y queda como origen.
+Generada por `estandarizar.py` desde las carpetas crudas, que **no se tocan** y quedan como origen.
 
 Esta carpeta es la que va al repo público de GitHub para que las URLs de las imágenes sean
 deterministas y no se caigan como las de la KB de laburen.com.
@@ -16,8 +16,8 @@ Cuatro campos fijos separados por `_`. Todo minúscula, solo `a-z 0-9 . - _`.
 
 | Campo | Valores |
 |---|---|
-| `marca` | `jetour` · `kyc` · `geely` |
-| `modelo` | un solo campo, palabras internas con `-`: `x70plus`, `dashing-1.5tplus`, `x3-cabinasimple`, `v7-furgon`, `ex5` |
+| `marca` | `jetour` · `kyc` · `geely` (el Icon y la Riddara son **geely**, no marcas propias) |
+| `modelo` | un solo campo, palabras internas con `-`: `x70plus`, `dashing-1.5tplus`, `x3-cabinasimple`, `v7-furgon`, `ex5`, `icon`, `riddara` |
 | `vista` | `exterior` · `interior` · `detalle` · `sd` (sin dato) |
 | `detalle` | descriptor con `-`: `frente-wide`, `palanca-cambios`, `pantalla-camara-reversa` |
 
@@ -25,8 +25,12 @@ Cuatro campos fijos separados por `_`. Todo minúscula, solo `a-z 0-9 . - _`.
 parsea por posición sin ambigüedad, y a simple vista se ve si un archivo está mal nombrado.
 
 Los valores de modelo están atados a la lista literal de `lead_model` de los prompts
-(`Prompts/Dalian/Agente de Ventas/multimarcaV1.MD:580-594`). Si cambia esa lista, hay que
+(`Prompts/Dalian/Agente de Ventas/multimarcaV1.MD:583-600`). Si cambia esa lista, hay que
 actualizar `modelos.json`.
+
+Las **stopwords son por marca**: `cabina` es ruido en un KYC X3 (la carpeta ya dice qué versión
+es) pero es el detalle real en una foto del Geely Icon. Ver `stopwords_por_marca` en
+`modelos.json`.
 
 ## Fotos compartidas entre versiones
 
@@ -42,11 +46,13 @@ el catálogo lista bajo cada modelo. Los `kyc_x3-cabinasimple_*`, `kyc_x3-cabina
 
 | | |
 |---|---|
-| `fotos/` | 88 archivos, una sola carpeta plana. Es lo que se sube al repo. |
+| `fotos/` | 103 archivos, una sola carpeta plana. Es lo que se sube al repo. |
+| `origen/` | Carpetas crudas tal como llegan. **Fuera de git** (`.gitignore`): al repo público solo va `fotos/`. |
 | `POR-REVISAR/` | 2 archivos que hay que nombrar a mano (ver abajo). |
-| `inventario.csv` | 90 filas: nombre nuevo · marca · modelos · vista · detalle · origen · copias descartadas · md5 · dimensiones. |
+| `inventario.csv` | 105 filas: nombre nuevo · marca · modelos · vista · detalle · origen · copias descartadas · md5 · dimensiones. |
 | `modelos.json` | Tabla de mapeo: carpeta→modelo, tokens de jetour, familias, vistas, stopwords. |
 | `estandarizar.py` | El script. Solo stdlib. |
+| `generar_catalogo.py` | Lee el inventario → arma las URLs de jsDelivr → `catalogos/*.md` + `*.pdf`. |
 
 `inventario.csv` es la fuente del catálogo PDF y lo que hace todo esto auditable: la columna
 `copias_descartadas` dice exactamente qué duplicado se descartó por cada archivo.
@@ -71,19 +77,39 @@ kyc_x3_interior_tablero.jpg
 
 ## Cómo agregar fotos nuevas
 
-1. Copiá los archivos a una carpeta dentro de `../fotos dalian/`.
-2. Si es una carpeta nueva, agregala a `carpetas` en `modelos.json` con su marca, token y modelos.
-3. `python3 estandarizar.py` → dry-run, revisá la tabla de renombres.
-4. `python3 estandarizar.py --aplicar`.
+Este es el flujo del día a día. **No pisa nada de lo ya publicado**: el script descarta por md5 lo
+que ya está en el inventario y apendea solo las filas nuevas, así que el diff de git muestra
+exactamente qué se agregó.
 
-El script es idempotente y aborta antes de escribir si falla cualquier validación: colisiones de
-nombre, caracteres fuera de `[a-z0-9._-]`, extensión doble, o un archivo sin 4 campos.
+1. Meté la carpeta cruda en `origen/`. Una carpeta por modelo.
+2. Agregala a `carpetas` en `modelos.json` con su marca, token y los modelos literales de
+   `lead_model`. Si el token es nuevo, sumá sus palabras a `stopwords_por_marca`.
+3. `python3 estandarizar.py --incorporar` → dry-run. **Leé la tabla de renombres**: si un nombre de
+   origen miente, corregilo en `origen/` y volvé a correr. El script nunca adivina, copia lo que
+   dice el archivo.
+4. `python3 estandarizar.py --incorporar --aplicar`.
+5. `git add fotos/ inventario.csv && git commit && git push` — hasta acá las URLs todavía dan 404.
+6. `python3 generar_catalogo.py` y después `--verificar`.
+7. Subí `catalogos/catalogo-fotos-dalian.pdf` a la KB de laburen.com.
+
+El paso 5 va **antes** del 6 a propósito: `--verificar` hace un `curl` real contra cada URL, y eso
+solo puede pasar si los archivos ya están pusheados.
+
+El script es idempotente (correrlo dos veces no duplica nada) y aborta antes de escribir si falla
+cualquier validación: colisiones de nombre contra lo ya publicado, caracteres fuera de
+`[a-z0-9._-]`, extensión doble, o un archivo sin 4 campos.
+
+### Reconstruir todo desde cero
+
+`python3 estandarizar.py` (sin `--incorporar`) es el modo original: lee `../fotos dalian/` y
+**reescribe** `fotos/` e `inventario.csv` enteros. Esa carpeta hoy no existe, así que el modo está
+muerto salvo que se restaure. Para el uso normal es `--incorporar`.
 
 ## Estado
 
-- **98 archivos en origen → 88 en `fotos/` + 2 en `POR-REVISAR/` + 8 duplicados exactos descartados.**
-- 90 md5 únicos entrada = 90 salida: no se perdió ninguna foto.
+- **113 archivos en origen → 103 en `fotos/` + 2 en `POR-REVISAR/` + 8 duplicados exactos descartados.**
 - Los bytes de cada imagen quedan intactos (copiar + renombrar, sin conversión ni resize).
+- 16 de los 17 modelos de `lead_model` tienen fotos.
 
 Fotos por modelo (los compartidos de la X3 cuentan en cada versión):
 
@@ -91,12 +117,14 @@ Fotos por modelo (los compartidos de la X3 cuentan en cada versión):
 |---|---|
 | KYC X3 Box Refrigerado Dual | 16 |
 | Jetour X70 Plus | 12 |
+| Geely Icon | 10 |
 | Geely EX5 | 9 |
 | KYC X3 Cabina Simple Dual | 9 |
 | Jetour T2 i-DM | 8 |
 | Jetour X70FL | 7 |
 | KYC V7 Furgon | 7 |
 | KYC X3 Cabina Doble | 7 |
+| Geely Riddara | 5 |
 | Jetour T1 | 4 |
 | Jetour Dashing 1.5T / 1.5T+ / 1.6 | 3 / 3 / 3 |
 | Jetour T2 / X50 | 3 / 3 |
