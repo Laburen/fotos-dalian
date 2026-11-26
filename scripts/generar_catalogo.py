@@ -3,29 +3,31 @@
 Genera el catalogo de fotos que se sube a la KB de laburen.com.
 
 Lee inventario.csv, arma las URLs por concatenacion (base fija + path del
-archivo) y escribe un PDF + un .md por marca, con una seccion por modelo:
-titulo = nombre del modelo, abajo todas las URLs de ese auto.
+archivo) y escribe catalogo-fotos-dalian-DD_MM_AAAA.pdf en la raiz del repo,
+borrando el anterior. Una seccion por marca y adentro una por modelo: titulo =
+nombre del modelo, abajo todas las URLs de ese auto.
 
-La salida lleva la fecha del dia en el nombre (catalogo-fotos-dalian-14_09_2026)
-y adentro del documento. Sin eso no hay forma de saber que version es la que esta
-cargada en la KB: el PDF se sube a mano y el nombre del archivo puede no sobrevivir
-a la subida, por eso la fecha va tambien impresa abajo del titulo.
+La fecha va en el nombre y tambien impresa abajo del titulo. Sin eso no hay forma
+de saber que version es la que esta cargada en la KB: el PDF se sube a mano y el
+nombre del archivo puede no sobrevivir a la subida.
 
 Nunca se extrae ni se tipea una URL a mano. Si manana se agregan 50 fotos,
-se corre estandarizar.py y despues este script.
+se corre scripts/estandarizar.py y despues este script.
 
 Uso:
-    python3 generar_catalogo.py              # genera .md + .pdf por marca
-    python3 generar_catalogo.py --verificar  # curl -I sobre todas las URLs
+    python3 scripts/generar_catalogo.py              # genera el PDF
+    python3 scripts/generar_catalogo.py --verificar  # curl -I sobre todas las URLs
 """
 
 import csv
 import datetime
+import glob
 import html
 import os
 import re
 import subprocess
 import sys
+import tempfile
 from collections import defaultdict, OrderedDict
 
 # ---------------------------------------------------------------- CONFIG
@@ -45,13 +47,17 @@ URL_STYLE = "jsdelivr"  # "raw" | "jsdelivr" | "pages"
 
 # ------------------------------------------------------------------------
 
-AQUI = os.path.dirname(os.path.abspath(__file__))
-INVENTARIO = os.path.join(AQUI, "inventario.csv")
-SALIDA = os.path.join(AQUI, "catalogos")
-
+# Los scripts viven en scripts/ y los datos en datos/: todo se resuelve desde la raiz.
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATOS = os.path.join(RAIZ, "datos")
+INVENTARIO = os.path.join(DATOS, "inventario.csv")
 HOY = datetime.date.today()
-FECHA_ARCHIVO = HOY.strftime("%d_%m_%Y")   # 14_09_2026, para el nombre del archivo
 FECHA_TEXTO = HOY.strftime("%d/%m/%Y")     # 14/09/2026, para imprimir adentro
+# Un solo catalogo en la raiz, con la fecha en el nombre: asi se ve de un vistazo
+# que version tiene que estar cargada en la KB. Al generar uno nuevo se borra el
+# anterior.
+PREFIJO_PDF = "catalogo-fotos-dalian-"
+PDF = os.path.join(RAIZ, "%s%s.pdf" % (PREFIJO_PDF, HOY.strftime("%d_%m_%Y")))
 
 MARCAS = OrderedDict([
     ("jetour", "Jetour"),
@@ -100,7 +106,7 @@ def etiqueta(vista, detalle):
 
 def leer_inventario():
     if not os.path.exists(INVENTARIO):
-        sys.exit("no encuentro %s — corre estandarizar.py --aplicar primero" % INVENTARIO)
+        sys.exit("no encuentro %s — corre scripts/estandarizar.py --aplicar primero" % INVENTARIO)
     with open(INVENTARIO, encoding="utf-8") as fh:
         filas = [r for r in csv.DictReader(fh) if r["nombre_nuevo"]]
     if not filas:
@@ -130,41 +136,6 @@ INTRO = (
     "Las URLs no se arman a mano ni se deducen a partir del nombre de otro archivo: "
     "si un modelo no aparece en este documento, no hay fotos de ese modelo."
 )
-
-
-def render_md(por_marca):
-    L = ["# Catálogo de fotos Dalian", ""]
-    L.append("Generado el %s." % FECHA_TEXTO)
-    L.append("")
-    L.append(re.sub(r"</?(b|code)>", "", INTRO))
-    L.append("")
-    for marca in MARCAS:
-        modelos = por_marca.get(marca)
-        if not modelos and marca not in SIN_FOTOS:
-            continue
-        L.append("---")
-        L.append("")
-        L.append("## %s" % MARCAS[marca])
-        L.append("")
-        for modelo in sorted(modelos or {}):
-            fotos = modelos[modelo]
-            L.append("### %s" % modelo)
-            L.append("")
-            L.append("Fotos disponibles de %s: %d." % (modelo, len(fotos)))
-            L.append("")
-            for r in fotos:
-                L.append("- **%s** — %s"
-                         % (etiqueta(r["vista"], r["detalle"]), url_de(r["nombre_nuevo"])))
-            L.append("")
-            L.append("Fin de las fotos de %s." % modelo)
-            L.append("")
-        for modelo in SIN_FOTOS.get(marca, []):
-            L.append("### %s" % modelo)
-            L.append("")
-            L.append("No hay fotos disponibles de %s. No ofrecer ni prometer fotos de este "
-                     "modelo: ofrecer las del modelo más parecido o invitar al local." % modelo)
-            L.append("")
-    return "\n".join(L)
 
 
 def render_html(por_marca):
@@ -229,25 +200,32 @@ section { margin-bottom: 6mm; }
     return "\n".join(P)
 
 
-def a_pdf(ruta_html, ruta_pdf):
+def a_pdf(html_texto, ruta_pdf):
+    """
+    El HTML es solo el paso intermedio para que Chrome imprima: vive en un temporal
+    y se borra. El PDF tambien se imprime ahi y recien al final reemplaza al de la
+    raiz, asi una corrida que falla no deja un catalogo a medias.
+    """
     chrome = next((c for c in CHROME if os.path.exists(c)), None)
     if not chrome:
-        print("    ! no encontre Chrome ni Brave: queda solo el .md y el .html")
-        return False
-    r = subprocess.run([chrome, "--headless", "--disable-gpu", "--no-pdf-header-footer",
-                        "--print-to-pdf=%s" % ruta_pdf, "file://%s" % ruta_html],
-                       capture_output=True)
-    if not os.path.exists(ruta_pdf):
-        print("    ! Chrome no genero el PDF: %s" % r.stderr.decode()[:300])
-        return False
-    return True
+        sys.exit("no encontre Chrome ni Brave para imprimir el PDF")
+    with tempfile.TemporaryDirectory() as tmp:
+        ht, pdf = os.path.join(tmp, "catalogo.html"), os.path.join(tmp, "catalogo.pdf")
+        with open(ht, "w", encoding="utf-8") as fh:
+            fh.write(html_texto)
+        r = subprocess.run([chrome, "--headless", "--disable-gpu", "--no-pdf-header-footer",
+                            "--print-to-pdf=%s" % pdf, "file://%s" % ht], capture_output=True)
+        if not os.path.exists(pdf):
+            sys.exit("Chrome no genero el PDF: %s" % r.stderr.decode()[:300])
+        for viejo in glob.glob(os.path.join(os.path.dirname(ruta_pdf), PREFIJO_PDF + "*.pdf")):
+            os.remove(viejo)
+        os.replace(pdf, ruta_pdf)
 
 
 # ---------------------------------------------------------------- modos
 
 def generar():
     por_marca, filas = leer_inventario()
-    os.makedirs(SALIDA, exist_ok=True)
     print("Base de URLs (%s):\n  %s\n" % (URL_STYLE, url_de("<archivo>")))
 
     # Un nombre de archivo largo hace que la URL no entre en el ancho de pagina
@@ -261,16 +239,7 @@ def generar():
             print("      %d  %s" % (len(u), u))
         print("    Acorta el nombre del archivo y volve a correr estandarizar.py.\n")
 
-    nombre = "catalogo-fotos-dalian-%s" % FECHA_ARCHIVO
-    md = os.path.join(SALIDA, nombre + ".md")
-    ht = os.path.join(SALIDA, nombre + ".html")
-    pdf = os.path.join(SALIDA, nombre + ".pdf")
-
-    with open(md, "w", encoding="utf-8") as fh:
-        fh.write(render_md(por_marca))
-    with open(ht, "w", encoding="utf-8") as fh:
-        fh.write(render_html(por_marca))
-    ok = a_pdf(ht, pdf)
+    a_pdf(render_html(por_marca), PDF)
 
     for marca in MARCAS:
         modelos = por_marca.get(marca) or {}
@@ -285,9 +254,7 @@ def generar():
     print("\n  %d archivos fisicos -> %d entradas de catalogo "
           "(la diferencia son las fotos compartidas entre versiones de la X3)"
           % (fisicos, entradas))
-    print("\n  %s%s" % (nombre, ".pdf + .md" if ok else ".md (sin PDF)"))
-    print("  salida: %s" % SALIDA)
-    print("\n  A la KB va: %s" % pdf)
+    print("\n  A la KB va: %s" % PDF)
 
 
 def verificar():

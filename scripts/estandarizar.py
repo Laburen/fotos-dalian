@@ -16,10 +16,10 @@ Dos modos:
                Es el modo para el dia a dia: carpeta nueva -> origen/ -> incorporar.
 
 Uso:
-    python3 estandarizar.py                          # dry-run del rebuild
-    python3 estandarizar.py --aplicar
-    python3 estandarizar.py --incorporar             # dry-run de lo nuevo
-    python3 estandarizar.py --incorporar --aplicar
+    python3 scripts/estandarizar.py                          # dry-run del rebuild
+    python3 scripts/estandarizar.py --aplicar
+    python3 scripts/estandarizar.py --incorporar             # dry-run de lo nuevo
+    python3 scripts/estandarizar.py --incorporar --aplicar
 """
 
 import csv
@@ -33,15 +33,17 @@ import sys
 import unicodedata
 from collections import defaultdict
 
-AQUI = os.path.dirname(os.path.abspath(__file__))
+# Los scripts viven en scripts/ y los datos en datos/: todo se resuelve desde la raiz.
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATOS = os.path.join(RAIZ, "datos")
 # rebuild: la carpeta cruda original, fuera del repo.
 # incorporar: origen/, dentro del repo pero en .gitignore. Cada subcarpeta tiene
 # que estar mapeada en modelos.json["carpetas"], si no sus archivos no se tocan.
-ORIGEN_REBUILD = os.path.join(os.path.dirname(AQUI), "fotos dalian")
-ORIGEN_NUEVAS = os.path.join(AQUI, "origen")
-DESTINO_FOTOS = os.path.join(AQUI, "fotos")
-DESTINO_REVISAR = os.path.join(AQUI, "POR-REVISAR")
-INVENTARIO = os.path.join(AQUI, "inventario.csv")
+ORIGEN_REBUILD = os.path.join(os.path.dirname(RAIZ), "fotos dalian")
+ORIGEN_NUEVAS = os.path.join(RAIZ, "origen")
+DESTINO_FOTOS = os.path.join(RAIZ, "fotos")
+DESTINO_REVISAR = os.path.join(RAIZ, "POR-REVISAR")
+INVENTARIO = os.path.join(DATOS, "inventario.csv")
 
 EXT_VALIDAS = {"jpg", "jpeg", "png"}
 RE_LIMPIO = re.compile(r"^[a-z0-9._-]+$")
@@ -50,7 +52,7 @@ RE_LIMPIO = re.compile(r"^[a-z0-9._-]+$")
 # ---------------------------------------------------------------- utilidades
 
 def cargar_config():
-    with open(os.path.join(AQUI, "modelos.json"), encoding="utf-8") as fh:
+    with open(os.path.join(DATOS, "modelos.json"), encoding="utf-8") as fh:
         return json.load(fh)
 
 

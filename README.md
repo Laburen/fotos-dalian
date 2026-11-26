@@ -1,7 +1,7 @@
 # Fotos Dalian — carpeta estandarizada
 
 Una sola carpeta plana con todas las fotos de los autos, nombres uniformes y sin duplicados.
-Generada por `estandarizar.py` desde las carpetas crudas, que **no se tocan** y quedan como origen.
+Generada por `scripts/estandarizar.py` desde las carpetas crudas, que **no se tocan** y quedan como origen.
 
 Esta carpeta es la que va al repo público de GitHub para que las URLs de las imágenes sean
 deterministas y no se caigan como las de la KB de laburen.com.
@@ -26,18 +26,18 @@ parsea por posición sin ambigüedad, y a simple vista se ve si un archivo está
 
 Los valores de modelo están atados a la lista literal de `lead_model` de los prompts
 (`Prompts/Dalian/Agente de Ventas/multimarcaV1.MD:583-600`). Si cambia esa lista, hay que
-actualizar `modelos.json`.
+actualizar `datos/modelos.json`.
 
 Las **stopwords son por marca**: `cabina` es ruido en un KYC X3 (la carpeta ya dice qué versión
 es) pero es el detalle real en una foto del Geely Icon. Ver `stopwords_por_marca` en
-`modelos.json`.
+`datos/modelos.json`.
 
 ## Fotos compartidas entre versiones
 
 La X3 Cabina Simple, la Cabina Doble y la Box Refrigerado son **la misma camioneta con carrozado
 distinto**, así que las fotos de cabina e interior pertenecen a varias versiones a la vez.
 
-Esas van con el token de familia `kyc_x3_*` (sin sufijo de versión) y en `inventario.csv` llevan
+Esas van con el token de familia `kyc_x3_*` (sin sufijo de versión) y en `datos/inventario.csv` llevan
 **todos** los modelos a los que corresponden, separados por `;`. Son un archivo físico único que
 el catálogo lista bajo cada modelo. Los `kyc_x3-cabinasimple_*`, `kyc_x3-cabinadoble_*` y
 `kyc_x3-boxrefrigerado_*` sí son específicos de una versión.
@@ -46,16 +46,14 @@ el catálogo lista bajo cada modelo. Los `kyc_x3-cabinasimple_*`, `kyc_x3-cabina
 
 | | |
 |---|---|
+| `catalogo-fotos-dalian-DD_MM_AAAA.pdf` | El catálogo que se sube a la KB. Hay uno solo: al generar uno nuevo se borra el anterior. |
 | `fotos/` | 103 archivos, una sola carpeta plana. Es lo que se sube al repo. |
+| `datos/` | `inventario.csv` (105 filas: nombre nuevo · marca · modelos · vista · detalle · origen · copias descartadas · md5 · dimensiones) y `modelos.json` (tabla de mapeo: carpeta→modelo, tokens de jetour, familias, vistas, stopwords). |
+| `scripts/` | `estandarizar.py` (solo stdlib) y `generar_catalogo.py` (lee el inventario → arma las URLs de jsDelivr → el PDF). |
 | `origen/` | Carpetas crudas tal como llegan. **Fuera de git** (`.gitignore`): al repo público solo va `fotos/`. |
 | `POR-REVISAR/` | 2 archivos que hay que nombrar a mano (ver abajo). |
-| `inventario.csv` | 105 filas: nombre nuevo · marca · modelos · vista · detalle · origen · copias descartadas · md5 · dimensiones. |
-| `modelos.json` | Tabla de mapeo: carpeta→modelo, tokens de jetour, familias, vistas, stopwords. |
-| `estandarizar.py` | El script. Solo stdlib. |
-| `generar_catalogo.py` | Lee el inventario → arma las URLs de jsDelivr → `catalogos/*.md` + `*.pdf`. |
-| `catalogos/` | Un `.md` + un `.pdf` **por fecha de generación**. El `.pdf` del día es lo que se sube a la KB. |
 
-`inventario.csv` es la fuente del catálogo PDF y lo que hace todo esto auditable: la columna
+`datos/inventario.csv` es la fuente del catálogo PDF y lo que hace todo esto auditable: la columna
 `copias_descartadas` dice exactamente qué duplicado se descartó por cada archivo.
 
 ## Los 2 de POR-REVISAR
@@ -83,15 +81,16 @@ que ya está en el inventario y apendea solo las filas nuevas, así que el diff 
 exactamente qué se agregó.
 
 1. Meté la carpeta cruda en `origen/`. Una carpeta por modelo.
-2. Agregala a `carpetas` en `modelos.json` con su marca, token y los modelos literales de
+2. Agregala a `carpetas` en `datos/modelos.json` con su marca, token y los modelos literales de
    `lead_model`. Si el token es nuevo, sumá sus palabras a `stopwords_por_marca`.
-3. `python3 estandarizar.py --incorporar` → dry-run. **Leé la tabla de renombres**: si un nombre de
+3. `python3 scripts/estandarizar.py --incorporar` → dry-run. **Leé la tabla de renombres**: si un nombre de
    origen miente, corregilo en `origen/` y volvé a correr. El script nunca adivina, copia lo que
    dice el archivo.
-4. `python3 estandarizar.py --incorporar --aplicar`.
-5. `git add fotos/ inventario.csv && git commit && git push` — hasta acá las URLs todavía dan 404.
-6. `python3 generar_catalogo.py` y después `--verificar`.
-7. Subí a la KB de laburen.com el PDF del día: `catalogos/catalogo-fotos-dalian-<DD_MM_AAAA>.pdf`.
+4. `python3 scripts/estandarizar.py --incorporar --aplicar`.
+5. `git add fotos/ datos/ && git commit && git push` — hasta acá las URLs todavía dan 404.
+6. `python3 scripts/generar_catalogo.py` y después `--verificar`.
+7. Subí a la KB de laburen.com el PDF de la raíz, `catalogo-fotos-dalian-<DD_MM_AAAA>.pdf`,
+   borrando el anterior.
    El script lo imprime al final, con la ruta completa.
 
 El paso 5 va **antes** del 6 a propósito: `--verificar` hace un `curl` real contra cada URL, y eso
@@ -99,8 +98,9 @@ solo puede pasar si los archivos ya están pusheados.
 
 ### El catálogo va fechado
 
-Cada corrida escribe `catalogo-fotos-dalian-DD_MM_AAAA.{md,pdf}` con la fecha del día, y los
-catálogos viejos quedan. La fecha va **también impresa abajo del título**, adentro del documento:
+Cada corrida escribe `catalogo-fotos-dalian-DD_MM_AAAA.pdf` en la raíz con la fecha del día y
+borra el anterior: en la raíz hay un solo catálogo, el que tiene que estar en la KB. Los viejos
+quedan en el historial de git. La fecha va **también impresa abajo del título**, adentro del documento:
 el PDF se sube a la KB a mano y el nombre del archivo puede no sobrevivir a la subida, así que sin
 eso no habría forma de saber qué versión quedó cargada.
 
@@ -116,8 +116,8 @@ cualquier validación: colisiones de nombre contra lo ya publicado, caracteres f
 
 ### Reconstruir todo desde cero
 
-`python3 estandarizar.py` (sin `--incorporar`) es el modo original: lee `../fotos dalian/` y
-**reescribe** `fotos/` e `inventario.csv` enteros. Esa carpeta hoy no existe, así que el modo está
+`python3 scripts/estandarizar.py` (sin `--incorporar`) es el modo original: lee `../fotos dalian/` y
+**reescribe** `fotos/` e `datos/inventario.csv` enteros. Esa carpeta hoy no existe, así que el modo está
 muerto salvo que se restaure. Para el uso normal es `--incorporar`.
 
 ## Estado
@@ -146,8 +146,8 @@ Fotos por modelo (los compartidos de la X3 cuentan en cada versión):
 | **Jetour T1 i-DM** | **0 — sin ninguna foto** |
 
 `Jetour T1 i-DM` está en la lista de `lead_model` pero no tiene fotos. Se cubre desde el **catálogo**,
-no desde el prompt: `generar_catalogo.py` le escribe su propia sección con el aviso de que no hay
-fotos y de que no las ofrezca (ver `SIN_FOTOS` en el script y `sin_fotos` en `modelos.json`). Como
+no desde el prompt: `scripts/generar_catalogo.py` le escribe su propia sección con el aviso de que no hay
+fotos y de que no las ofrezca (ver `SIN_FOTOS` en el script y `sin_fotos` en `datos/modelos.json`). Como
 `<guia_enviar_fotos>` obliga al agente a buscar en la KB antes de mandar nada, se encuentra con el
 aviso en vez de con URLs. Si algún día aparecen fotos del T1 i-DM, sacalo de las dos listas.
 
